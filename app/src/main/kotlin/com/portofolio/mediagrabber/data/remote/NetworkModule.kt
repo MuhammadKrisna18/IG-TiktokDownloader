@@ -1,7 +1,6 @@
 package com.portofolio.mediagrabber.data.remote
 
 import com.portofolio.mediagrabber.BuildConfig
-import com.portofolio.mediagrabber.data.remote.api.CobaltApiService
 import com.portofolio.mediagrabber.data.remote.api.GithubReleaseApiService
 import com.portofolio.mediagrabber.data.remote.api.TikWmApiService
 import com.portofolio.mediagrabber.data.remote.api.VkrApiService
@@ -38,15 +37,6 @@ object NetworkModule {
                 }
             )
             .build()
-    }
-
-    val cobaltApiService: CobaltApiService by lazy {
-        Retrofit.Builder()
-            .baseUrl(BuildConfig.COBALT_API_BASE_URL)
-            .client(okHttpClient)
-            .addConverterFactory(json.asConverterFactory(contentType))
-            .build()
-            .create(CobaltApiService::class.java)
     }
 
     val tikWmApiService: TikWmApiService by lazy {

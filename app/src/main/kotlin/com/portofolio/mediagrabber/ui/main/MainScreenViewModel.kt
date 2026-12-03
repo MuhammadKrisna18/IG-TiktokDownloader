@@ -6,16 +6,9 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import com.portofolio.mediagrabber.core.notification.DownloadNotificationHelper
 import com.portofolio.mediagrabber.core.result.Resource
 import com.portofolio.mediagrabber.core.updater.AppUpdateManager
-import com.portofolio.mediagrabber.data.local.DownloadHistoryDbHelper
-import com.portofolio.mediagrabber.data.remote.NetworkModule
-import com.portofolio.mediagrabber.data.repository.AppUpdateRepositoryImpl
-import com.portofolio.mediagrabber.data.repository.DownloadHistoryRepositoryImpl
-import com.portofolio.mediagrabber.data.repository.MediaDownloaderRepositoryImpl
-import com.portofolio.mediagrabber.data.repository.MediaExtractorRepositoryImpl
-import com.portofolio.mediagrabber.data.storage.MediaStoreHelper
+import com.portofolio.mediagrabber.di.AppContainer
 import com.portofolio.mediagrabber.domain.model.AppUpdateInfo
 import com.portofolio.mediagrabber.domain.model.DownloadOption
 import com.portofolio.mediagrabber.domain.model.DownloadStatus
@@ -67,40 +60,24 @@ class MainScreenViewModel(
     private val appUpdateManager: AppUpdateManager
 ) : AndroidViewModel(application) {
 
+    private constructor(
+        application: Application,
+        container: AppContainer
+    ) : this(
+        application = application,
+        extractMediaUseCase = container.extractMediaUseCase,
+        detectPlatformUseCase = container.platformUseCase,
+        checkAppUpdateUseCase = container.checkAppUpdateUseCase,
+        downloadMediaUseCase = container.downloadMediaUseCase,
+        getDownloadHistoryUseCase = container.getDownloadHistoryUseCase,
+        saveDownloadHistoryUseCase = container.saveDownloadHistoryUseCase,
+        deleteDownloadHistoryUseCase = container.deleteDownloadHistoryUseCase,
+        appUpdateManager = container.appUpdateManager
+    )
+
     constructor(application: Application) : this(
         application = application,
-        extractMediaUseCase = ExtractMediaUseCase(
-            MediaExtractorRepositoryImpl(
-                tikWmApiService = NetworkModule.tikWmApiService,
-                cobaltApiService = NetworkModule.cobaltApiService
-            )
-        ),
-        detectPlatformUseCase = DetectPlatformUseCase(),
-        checkAppUpdateUseCase = CheckAppUpdateUseCase(
-            AppUpdateRepositoryImpl(
-                apiService = NetworkModule.githubReleaseApiService
-            )
-        ),
-        downloadMediaUseCase = DownloadMediaUseCase(
-            MediaDownloaderRepositoryImpl(
-                okHttpClient = NetworkModule.okHttpClient,
-                mediaStoreHelper = MediaStoreHelper(application.applicationContext),
-                notificationHelper = DownloadNotificationHelper(application.applicationContext)
-            )
-        ),
-        getDownloadHistoryUseCase = GetDownloadHistoryUseCase(
-            DownloadHistoryRepositoryImpl.getInstance(application.applicationContext)
-        ),
-        saveDownloadHistoryUseCase = SaveDownloadHistoryUseCase(
-            DownloadHistoryRepositoryImpl.getInstance(application.applicationContext)
-        ),
-        deleteDownloadHistoryUseCase = DeleteDownloadHistoryUseCase(
-            DownloadHistoryRepositoryImpl.getInstance(application.applicationContext)
-        ),
-        appUpdateManager = AppUpdateManager(
-            application.applicationContext,
-            NetworkModule.okHttpClient
-        )
+        container = AppContainer(application)
     )
 
     companion object {

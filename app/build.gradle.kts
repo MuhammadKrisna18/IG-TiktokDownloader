@@ -14,7 +14,6 @@ android {
     versionCode = 3
     versionName = "1.0.2"
 
-    buildConfigField("String", "COBALT_API_BASE_URL", "\"https://api.cobalt.tools/\"")
     buildConfigField("String", "TIKWM_API_BASE_URL", "\"https://www.tikwm.com/\"")
     buildConfigField("String", "FASTDL_BASE_URL", "\"https://fastdl.to/\"")
     buildConfigField("String", "VKR_API_BASE_URL", "\"https://vkrdownloader.org/\"")
