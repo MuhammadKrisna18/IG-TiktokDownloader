@@ -5,6 +5,11 @@ import androidx.compose.ui.graphics.Color
 val PrimaryPink = Color(0xFFFF007F)
 val PrimaryCyan = Color(0xFF00E5FF)
 val PrimaryPurple = Color(0xFF7928CA)
+val TikTokAccent = Color(0xFF00F2EA)
+val TikTokContainer = Color(0xFF161823)
+val InstagramStart = Color(0xFF833AB4)
+val InstagramMid = Color(0xFFFD1D1D)
+val InstagramEnd = Color(0xFFFCAF45)
 
 val primaryLight = Color(0xFF9B004D)
 val onPrimaryLight = Color(0xFFFFFFFF)

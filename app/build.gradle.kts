@@ -11,8 +11,8 @@ android {
     applicationId = "com.portofolio.mediagrabber"
     minSdk = 24
     targetSdk = 36
-    versionCode = 3
-    versionName = "1.0.2"
+    versionCode = 4
+    versionName = "1.0.3"
 
     buildConfigField("String", "TIKWM_API_BASE_URL", "\"https://www.tikwm.com/\"")
     buildConfigField("String", "FASTDL_BASE_URL", "\"https://fastdl.to/\"")

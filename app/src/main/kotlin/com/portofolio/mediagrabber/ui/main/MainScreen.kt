@@ -1,5 +1,6 @@
 package com.portofolio.mediagrabber.ui.main
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -111,33 +112,35 @@ fun MainScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            if (uiState.selectedTab == 0) {
-                DownloadTabContent(
-                    uiState = uiState,
-                    onUrlChange = viewModel::onUrlChanged,
-                    onClearUrl = viewModel::onClearUrl,
-                    onPasteUrl = {
-                        MediaFileHelper.readClipboardUrl(context)?.let(viewModel::onUrlChanged)
-                    },
-                    onFetchMedia = viewModel::fetchMedia,
-                    onDownloadOptionSelected = viewModel::startDownload,
-                    onCancelDownload = viewModel::cancelDownload,
-                    onDismissDownload = viewModel::dismissDownloadProgress,
-                    onOpenInGallery = { uriString ->
-                        MediaFileHelper.openInGallery(
-                            context = context,
-                            uriString = uriString,
-                            filename = uiState.currentDownload?.filename
-                        )
-                    }
-                )
-            } else {
-                HistoryTabContent(
-                    historyList = uiState.historyList,
-                    onPlay = viewModel::playVideo,
-                    onDelete = viewModel::deleteDownloadedMedia,
-                    onShare = { media -> MediaFileHelper.shareMedia(context, media) }
-                )
+            Crossfade(targetState = uiState.selectedTab, label = "tab_crossfade") { tab ->
+                if (tab == 0) {
+                    DownloadTabContent(
+                        uiState = uiState,
+                        onUrlChange = viewModel::onUrlChanged,
+                        onClearUrl = viewModel::onClearUrl,
+                        onPasteUrl = {
+                            MediaFileHelper.readClipboardUrl(context)?.let(viewModel::onUrlChanged)
+                        },
+                        onFetchMedia = viewModel::fetchMedia,
+                        onDownloadOptionSelected = viewModel::startDownload,
+                        onCancelDownload = viewModel::cancelDownload,
+                        onDismissDownload = viewModel::dismissDownloadProgress,
+                        onOpenInGallery = { uriString ->
+                            MediaFileHelper.openInGallery(
+                                context = context,
+                                uriString = uriString,
+                                filename = uiState.currentDownload?.filename
+                            )
+                        }
+                    )
+                } else {
+                    HistoryTabContent(
+                        historyList = uiState.historyList,
+                        onPlay = viewModel::playVideo,
+                        onDelete = viewModel::deleteDownloadedMedia,
+                        onShare = { media -> MediaFileHelper.shareMedia(context, media) }
+                    )
+                }
             }
         }
     }
