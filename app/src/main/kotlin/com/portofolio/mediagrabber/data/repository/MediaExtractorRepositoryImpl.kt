@@ -40,44 +40,63 @@ class MediaExtractorRepositoryImpl(
             val data = response.data
             if (response.code == 0 && data != null) {
                 val options = mutableListOf<DownloadOption>()
-                val baseUrl = data.hdplay ?: data.play
-                if (!baseUrl.isNullOrBlank()) {
-                    options.add(
-                        DownloadOption(
-                            id = UUID.randomUUID().toString(),
-                            title = "HD (No Watermark)",
-                            downloadUrl = if (baseUrl.startsWith("http")) baseUrl else "https://www.tikwm.com$baseUrl",
-                            isWatermarkFree = true,
-                            quality = "1080p",
-                            extension = "mp4"
+                val images = data.images.orEmpty()
+                if (images.isNotEmpty()) {
+                    images.forEachIndexed { index, rawImgUrl ->
+                        if (rawImgUrl.isNotBlank()) {
+                            val imgUrl = if (rawImgUrl.startsWith("http")) rawImgUrl else "https://www.tikwm.com$rawImgUrl"
+                            options.add(
+                                DownloadOption(
+                                    id = UUID.randomUUID().toString(),
+                                    title = "Photo #${index + 1}",
+                                    downloadUrl = imgUrl,
+                                    isWatermarkFree = true,
+                                    quality = "Original",
+                                    extension = "jpg"
+                                )
+                            )
+                        }
+                    }
+                } else {
+                    val baseUrl = data.hdplay ?: data.play
+                    if (!baseUrl.isNullOrBlank()) {
+                        options.add(
+                            DownloadOption(
+                                id = UUID.randomUUID().toString(),
+                                title = "HD (No Watermark)",
+                                downloadUrl = if (baseUrl.startsWith("http")) baseUrl else "https://www.tikwm.com$baseUrl",
+                                isWatermarkFree = true,
+                                quality = "1080p",
+                                extension = "mp4"
+                            )
                         )
-                    )
-                }
-                if (!data.play.isNullOrBlank() && data.play != data.hdplay) {
-                    val playUrl = if (data.play.startsWith("http")) data.play else "https://www.tikwm.com${data.play}"
-                    options.add(
-                        DownloadOption(
-                            id = UUID.randomUUID().toString(),
-                            title = "SD (No Watermark)",
-                            downloadUrl = playUrl,
-                            isWatermarkFree = true,
-                            quality = "720p",
-                            extension = "mp4"
+                    }
+                    if (!data.play.isNullOrBlank() && data.play != data.hdplay) {
+                        val playUrl = if (data.play.startsWith("http")) data.play else "https://www.tikwm.com${data.play}"
+                        options.add(
+                            DownloadOption(
+                                id = UUID.randomUUID().toString(),
+                                title = "SD (No Watermark)",
+                                downloadUrl = playUrl,
+                                isWatermarkFree = true,
+                                quality = "720p",
+                                extension = "mp4"
+                            )
                         )
-                    )
-                }
-                if (!data.wmplay.isNullOrBlank()) {
-                    val wmUrl = if (data.wmplay.startsWith("http")) data.wmplay else "https://www.tikwm.com${data.wmplay}"
-                    options.add(
-                        DownloadOption(
-                            id = UUID.randomUUID().toString(),
-                            title = "With Watermark",
-                            downloadUrl = wmUrl,
-                            isWatermarkFree = false,
-                            quality = "Standard",
-                            extension = "mp4"
+                    }
+                    if (!data.wmplay.isNullOrBlank()) {
+                        val wmUrl = if (data.wmplay.startsWith("http")) data.wmplay else "https://www.tikwm.com${data.wmplay}"
+                        options.add(
+                            DownloadOption(
+                                id = UUID.randomUUID().toString(),
+                                title = "With Watermark",
+                                downloadUrl = wmUrl,
+                                isWatermarkFree = false,
+                                quality = "Standard",
+                                extension = "mp4"
+                            )
                         )
-                    )
+                    }
                 }
 
                 if (options.isNotEmpty()) {

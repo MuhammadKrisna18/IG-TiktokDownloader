@@ -88,6 +88,7 @@ import com.portofolio.mediagrabber.domain.model.DownloadTask
 import com.portofolio.mediagrabber.domain.model.DownloadedMedia
 import com.portofolio.mediagrabber.domain.model.MediaItem
 import com.portofolio.mediagrabber.domain.model.PlatformType
+import com.portofolio.mediagrabber.ui.player.ImagePreviewDialog
 import com.portofolio.mediagrabber.ui.player.VideoPlayerDialog
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -188,8 +189,9 @@ fun MainScreen(
                     onCancelDownload = viewModel::cancelDownload,
                     onDismissDownload = viewModel::dismissDownloadProgress,
                     onOpenInGallery = { uriString ->
+                        val isImage = uiState.currentDownload?.filename?.let(::isImageFilename) == true
                         val intent = Intent(Intent.ACTION_VIEW).apply {
-                            setDataAndType(Uri.parse(uriString), "video/*")
+                            setDataAndType(Uri.parse(uriString), if (isImage) "image/*" else "video/*")
                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                         }
@@ -202,8 +204,9 @@ fun MainScreen(
                     onPlay = viewModel::playVideo,
                     onDelete = viewModel::deleteDownloadedMedia,
                     onShare = { media ->
+                        val isImage = isImageFilename(media.filename)
                         val intent = Intent(Intent.ACTION_SEND).apply {
-                            type = "video/*"
+                            type = if (isImage) "image/*" else "video/*"
                             putExtra(Intent.EXTRA_STREAM, Uri.parse(media.contentUri))
                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         }
@@ -217,11 +220,19 @@ fun MainScreen(
     }
 
     uiState.activePlayingMedia?.let { media ->
-        VideoPlayerDialog(
-            contentUri = media.contentUri,
-            title = media.title,
-            onDismiss = viewModel::dismissPlayer
-        )
+        if (isImageFilename(media.filename)) {
+            ImagePreviewDialog(
+                contentUri = media.contentUri,
+                title = media.title,
+                onDismiss = viewModel::dismissPlayer
+            )
+        } else {
+            VideoPlayerDialog(
+                contentUri = media.contentUri,
+                title = media.title,
+                onDismiss = viewModel::dismissPlayer
+            )
+        }
     }
 
     if (uiState.showClipboardDialog && uiState.clipboardCandidateUrl != null) {
@@ -767,4 +778,12 @@ private fun MediaPreviewCard(
             }
         }
     }
+}
+
+private fun isImageFilename(filename: String): Boolean {
+    val lower = filename.lowercase()
+    return lower.endsWith(".jpg") ||
+        lower.endsWith(".jpeg") ||
+        lower.endsWith(".png") ||
+        lower.endsWith(".webp")
 }

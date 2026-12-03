@@ -18,6 +18,7 @@ data class TikWmDataDto(
     @SerialName("play") val play: String? = null,
     @SerialName("wmplay") val wmplay: String? = null,
     @SerialName("hdplay") val hdplay: String? = null,
+    @SerialName("images") val images: List<String>? = null,
     @SerialName("duration") val duration: Long? = null,
     @SerialName("author") val author: TikWmAuthorDto? = null
 )
