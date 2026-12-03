@@ -7,16 +7,13 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.portofolio.mediagrabber.core.result.Resource
-import com.portofolio.mediagrabber.core.updater.AppUpdateManager
 import com.portofolio.mediagrabber.di.AppContainer
-import com.portofolio.mediagrabber.domain.model.AppUpdateInfo
 import com.portofolio.mediagrabber.domain.model.DownloadOption
 import com.portofolio.mediagrabber.domain.model.DownloadStatus
 import com.portofolio.mediagrabber.domain.model.DownloadTask
 import com.portofolio.mediagrabber.domain.model.DownloadedMedia
 import com.portofolio.mediagrabber.domain.model.MediaItem
 import com.portofolio.mediagrabber.domain.model.PlatformType
-import com.portofolio.mediagrabber.domain.usecase.CheckAppUpdateUseCase
 import com.portofolio.mediagrabber.domain.usecase.DeleteDownloadHistoryUseCase
 import com.portofolio.mediagrabber.domain.usecase.DetectPlatformUseCase
 import com.portofolio.mediagrabber.domain.usecase.DownloadMediaUseCase
@@ -37,10 +34,6 @@ data class MainUiState(
     val isLoading: Boolean = false,
     val mediaItem: MediaItem? = null,
     val errorMessage: String? = null,
-    val updateInfo: AppUpdateInfo? = null,
-    val showUpdateDialog: Boolean = false,
-    val isUpdatingApp: Boolean = false,
-    val updateProgress: Int = 0,
     val clipboardCandidateUrl: String? = null,
     val showClipboardDialog: Boolean = false,
     val currentDownload: DownloadTask? = null,
@@ -52,12 +45,10 @@ class MainScreenViewModel(
     application: Application,
     private val extractMediaUseCase: ExtractMediaUseCase,
     private val detectPlatformUseCase: DetectPlatformUseCase,
-    private val checkAppUpdateUseCase: CheckAppUpdateUseCase,
     private val downloadMediaUseCase: DownloadMediaUseCase,
     private val getDownloadHistoryUseCase: GetDownloadHistoryUseCase,
     private val saveDownloadHistoryUseCase: SaveDownloadHistoryUseCase,
-    private val deleteDownloadHistoryUseCase: DeleteDownloadHistoryUseCase,
-    private val appUpdateManager: AppUpdateManager
+    private val deleteDownloadHistoryUseCase: DeleteDownloadHistoryUseCase
 ) : AndroidViewModel(application) {
 
     private constructor(
@@ -67,12 +58,10 @@ class MainScreenViewModel(
         application = application,
         extractMediaUseCase = container.extractMediaUseCase,
         detectPlatformUseCase = container.platformUseCase,
-        checkAppUpdateUseCase = container.checkAppUpdateUseCase,
         downloadMediaUseCase = container.downloadMediaUseCase,
         getDownloadHistoryUseCase = container.getDownloadHistoryUseCase,
         saveDownloadHistoryUseCase = container.saveDownloadHistoryUseCase,
-        deleteDownloadHistoryUseCase = container.deleteDownloadHistoryUseCase,
-        appUpdateManager = container.appUpdateManager
+        deleteDownloadHistoryUseCase = container.deleteDownloadHistoryUseCase
     )
 
     constructor(application: Application) : this(
@@ -96,7 +85,6 @@ class MainScreenViewModel(
     private var lastHandledClipboard: String? = null
 
     init {
-        checkForUpdate()
         observeHistory()
     }
 
@@ -254,46 +242,6 @@ class MainScreenViewModel(
     fun deleteDownloadedMedia(id: String) {
         viewModelScope.launch {
             deleteDownloadHistoryUseCase(id)
-        }
-    }
-
-    fun checkForUpdate() {
-        viewModelScope.launch {
-            val result = checkAppUpdateUseCase()
-            if (result is Resource.Success && result.data.isUpdateAvailable) {
-                _uiState.update {
-                    it.copy(
-                        updateInfo = result.data,
-                        showUpdateDialog = true
-                    )
-                }
-            }
-        }
-    }
-
-    fun dismissUpdateDialog() {
-        _uiState.update { it.copy(showUpdateDialog = false) }
-    }
-
-    fun startAppUpdate() {
-        val downloadUrl = _uiState.value.updateInfo?.apkDownloadUrl ?: return
-        viewModelScope.launch {
-            _uiState.update { it.copy(isUpdatingApp = true, updateProgress = 0) }
-            val result = appUpdateManager.downloadAndInstallApk(
-                downloadUrl = downloadUrl,
-                onProgress = { progress ->
-                    _uiState.update { it.copy(updateProgress = progress) }
-                }
-            )
-            result.onFailure { error ->
-                _uiState.update {
-                    it.copy(
-                        isUpdatingApp = false,
-                        errorMessage = error.localizedMessage
-                    )
-                }
-            }
-            _uiState.update { it.copy(isUpdatingApp = false, showUpdateDialog = false) }
         }
     }
 }
