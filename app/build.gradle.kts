@@ -11,11 +11,14 @@ android {
     applicationId = "com.portofolio.mediagrabber"
     minSdk = 24
     targetSdk = 36
-    versionCode = 2
-    versionName = "1.0.1"
+    versionCode = 3
+    versionName = "1.0.2"
 
     buildConfigField("String", "COBALT_API_BASE_URL", "\"https://api.cobalt.tools/\"")
     buildConfigField("String", "TIKWM_API_BASE_URL", "\"https://www.tikwm.com/\"")
+    buildConfigField("String", "FASTDL_BASE_URL", "\"https://fastdl.to/\"")
+    buildConfigField("String", "VKR_API_BASE_URL", "\"https://vkrdownloader.org/\"")
+    buildConfigField("String", "VKR_API_KEY", "\"vkrdownloader\"")
     buildConfigField("String", "GITHUB_API_BASE_URL", "\"https://api.github.com/\"")
     buildConfigField("String", "GITHUB_REPO_OWNER", "\"MuhammadKrisna18\"")
     buildConfigField("String", "GITHUB_REPO_NAME", "\"IG-TiktokDownloader\"")

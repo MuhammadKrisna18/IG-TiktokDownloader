@@ -4,6 +4,8 @@ import com.portofolio.mediagrabber.BuildConfig
 import com.portofolio.mediagrabber.data.remote.api.CobaltApiService
 import com.portofolio.mediagrabber.data.remote.api.GithubReleaseApiService
 import com.portofolio.mediagrabber.data.remote.api.TikWmApiService
+import com.portofolio.mediagrabber.data.remote.api.VkrApiService
+import com.portofolio.mediagrabber.data.remote.instagram.FastDlDataSource
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -63,5 +65,18 @@ object NetworkModule {
             .addConverterFactory(json.asConverterFactory(contentType))
             .build()
             .create(GithubReleaseApiService::class.java)
+    }
+
+    val vkrApiService: VkrApiService by lazy {
+        Retrofit.Builder()
+            .baseUrl(BuildConfig.VKR_API_BASE_URL)
+            .client(okHttpClient)
+            .addConverterFactory(json.asConverterFactory(contentType))
+            .build()
+            .create(VkrApiService::class.java)
+    }
+
+    val fastDlDataSource: FastDlDataSource by lazy {
+        FastDlDataSource(okHttpClient = okHttpClient)
     }
 }

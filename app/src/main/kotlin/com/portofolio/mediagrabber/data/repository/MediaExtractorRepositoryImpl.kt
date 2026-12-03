@@ -1,9 +1,13 @@
 package com.portofolio.mediagrabber.data.repository
 
+import com.portofolio.mediagrabber.BuildConfig
 import com.portofolio.mediagrabber.core.result.Resource
+import com.portofolio.mediagrabber.data.remote.NetworkModule
 import com.portofolio.mediagrabber.data.remote.api.CobaltApiService
 import com.portofolio.mediagrabber.data.remote.api.TikWmApiService
+import com.portofolio.mediagrabber.data.remote.api.VkrApiService
 import com.portofolio.mediagrabber.data.remote.dto.CobaltRequestDto
+import com.portofolio.mediagrabber.data.remote.instagram.FastDlDataSource
 import com.portofolio.mediagrabber.domain.model.DownloadOption
 import com.portofolio.mediagrabber.domain.model.MediaItem
 import com.portofolio.mediagrabber.domain.model.PlatformType
@@ -16,6 +20,8 @@ import java.util.UUID
 class MediaExtractorRepositoryImpl(
     private val tikWmApiService: TikWmApiService,
     private val cobaltApiService: CobaltApiService,
+    private val fastDlDataSource: FastDlDataSource = NetworkModule.fastDlDataSource,
+    private val vkrApiService: VkrApiService = NetworkModule.vkrApiService,
     private val detectPlatformUseCase: DetectPlatformUseCase = DetectPlatformUseCase()
 ) : MediaExtractorRepository {
 
@@ -98,13 +104,81 @@ class MediaExtractorRepositoryImpl(
     }
 
     private suspend fun extractInstagramMedia(url: String): Resource<MediaItem> {
-        return extractGenericMedia(url, PlatformType.INSTAGRAM)
+        val fastDlResult = fastDlDataSource.extract(url)
+        if (fastDlResult is Resource.Success) {
+            return fastDlResult
+        }
+        val vkrResult = extractWithVkr(url, PlatformType.INSTAGRAM)
+        if (vkrResult is Resource.Success) {
+            return vkrResult
+        }
+        return fastDlResult
+    }
+
+    private suspend fun extractWithVkr(
+        url: String,
+        platform: PlatformType
+    ): Resource<MediaItem> {
+        return try {
+            val response = vkrApiService.extractMedia(
+                apiKey = BuildConfig.VKR_API_KEY,
+                url = url
+            )
+            val data = response.data
+            if (response.success && data != null) {
+                val options = data.downloads.mapIndexedNotNull { index, item ->
+                    val downloadUrl = item.url
+                    if (downloadUrl.isNullOrBlank() || !downloadUrl.startsWith("http")) {
+                        null
+                    } else {
+                        val ext = item.ext?.takeIf { it.isNotBlank() } ?: "mp4"
+                        val qualityLabel = item.quality?.takeIf { it.isNotBlank() && it != "unknown" }
+                            ?: "Option #${index + 1}"
+                        DownloadOption(
+                            id = UUID.randomUUID().toString(),
+                            title = qualityLabel,
+                            downloadUrl = downloadUrl,
+                            isWatermarkFree = true,
+                            quality = qualityLabel,
+                            extension = ext
+                        )
+                    }
+                }.distinctBy { it.downloadUrl }
+
+                if (options.isNotEmpty()) {
+                    return Resource.Success(
+                        MediaItem(
+                            id = UUID.randomUUID().toString(),
+                            originalUrl = url,
+                            title = data.title?.ifBlank { "Social Media Video" } ?: "Social Media Video",
+                            author = if (platform == PlatformType.INSTAGRAM) "Instagram" else "User",
+                            coverUrl = data.thumbnail ?: "",
+                            durationSeconds = 0L,
+                            platform = platform,
+                            downloadOptions = options
+                        )
+                    )
+                }
+            }
+            Resource.Error("Could not resolve download link")
+        } catch (e: Exception) {
+            Resource.Error(e.localizedMessage ?: "Failed to extract media", e)
+        }
     }
 
     private suspend fun extractGenericMedia(
         url: String,
         fallbackPlatform: PlatformType = PlatformType.UNKNOWN
     ): Resource<MediaItem> {
+        val resolvedPlatform = if (fallbackPlatform != PlatformType.UNKNOWN) {
+            fallbackPlatform
+        } else {
+            detectPlatformUseCase(url)
+        }
+        val vkrResult = extractWithVkr(url, resolvedPlatform)
+        if (vkrResult is Resource.Success) {
+            return vkrResult
+        }
         return try {
             val response = cobaltApiService.extractMedia(CobaltRequestDto(url = url))
             val directUrl = response.url
